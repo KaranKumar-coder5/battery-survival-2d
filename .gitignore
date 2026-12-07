@@ -1,0 +1,22 @@
+# OS & Editor artifacts
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+
+# Logs & temporary files
+*.log
+npm-debug.log*
+tmp/
+temp/
+
+# Node / Test artifacts (no external deps required, ignore if created locally)
+node_modules/
+coverage/
+.nyc_output/
+test-results/
+playwright-report/
