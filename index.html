@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>G0670: Battery Survival</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Telemetry HUD -->
+    <header class="hud-top" aria-label="Mission Telemetry">
+      <div class="hud-brand">
+        <span class="badge-code">G0670</span>
+        <div class="sector-meta">
+          <span id="hud-level-name" class="level-name">SECTOR 01: CALIBRATION DRIFT</span>
+          <span id="hud-difficulty" class="difficulty-pill">EASY · TUTORIAL</span>
+        </div>
+      </div>
+
+      <div class="hud-vitals">
+        <div class="vital-card battery-card" id="battery-card">
+          <div class="vital-header">
+            <span class="vital-label">BATTERY</span>
+            <span id="hud-battery-pct" class="vital-value">100%</span>
+          </div>
+          <div class="progress-track" role="progressbar" aria-label="Battery Charge" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+            <div id="hud-battery-bar" class="progress-fill battery-fill" style="width: 100%"></div>
+          </div>
+          <div id="hud-balance-badge" class="status-chip hidden">HARMONIC +RECHARGE</div>
+        </div>
+
+        <div class="vital-card hull-card" id="hull-card">
+          <div class="vital-header">
+            <span class="vital-label">HULL INTEGRITY</span>
+            <span id="hud-hull-pct" class="vital-value">100%</span>
+          </div>
+          <div class="progress-track" role="progressbar" aria-label="Hull Integrity" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+            <div id="hud-hull-bar" class="progress-fill hull-fill" style="width: 100%"></div>
+          </div>
+          <div id="hud-shield-badge" class="status-chip shield-off">SHIELD STANDBY</div>
+        </div>
+      </div>
+
+      <div class="hud-metrics">
+        <div class="metric-box">
+          <span class="metric-label">TIME</span>
+          <span id="hud-timer" class="metric-value">00:00.0</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">SCORE</span>
+          <span id="hud-score" class="metric-value">0</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-mute" class="icon-btn" type="button" title="Toggle Sound (M)" aria-label="Toggle Sound">
+          <span id="mute-icon">SFX ON</span>
+        </button>
+        <button id="btn-help" class="icon-btn" type="button" title="Controls & Guide (H)" aria-label="Controls Guide">?</button>
+        <button id="btn-pause" class="icon-btn" type="button" title="Pause (P / Esc)" aria-label="Pause Game">PAUSE</button>
+        <button id="btn-restart-top" class="icon-btn danger-outline" type="button" title="Restart Level (R)" aria-label="Restart Level">RESTART</button>
+      </div>
+    </header>
+
+    <!-- Main Arena Stage -->
+    <main class="stage-wrap">
+      <div class="canvas-frame">
+        <canvas id="game-canvas" width="1100" height="700" aria-label="G0670 Survival Arena"></canvas>
+
+        <!-- Dynamic Guidance / Warning Banner -->
+        <div id="hud-tutorial-banner" class="tutorial-banner hidden" role="status" aria-live="polite">
+          <span class="banner-tag" id="banner-tag">GUIDANCE</span>
+          <span id="banner-text">Allocate battery between Navigation and Defense to survive.</span>
+        </div>
+
+        <!-- Insufficient Power / Hazard Alert Toast -->
+        <div id="hud-alert-toast" class="alert-toast hidden" role="alert">
+          <span id="alert-toast-text">INSUFFICIENT POWER</span>
+        </div>
+
+        <!-- Mobile Virtual Controls Overlay -->
+        <div id="mobile-controls" class="mobile-controls" aria-label="Touch Controls">
+          <div id="touch-joystick" class="touch-joystick" aria-label="Movement Joystick">
+            <div class="joystick-base">
+              <div id="joystick-knob" class="joystick-knob"></div>
+            </div>
+            <span class="touch-hint">DRAG TO MOVE</span>
+          </div>
+
+          <div class="touch-right-cluster">
+            <button id="touch-shield-btn" class="touch-shield-btn" type="button" aria-pressed="false">
+              <span class="shield-btn-title">SHIELD</span>
+              <span id="touch-shield-state" class="shield-btn-sub">OFF</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Battery Allocation Console -->
+    <footer class="allocation-console" aria-label="Battery Power Allocation">
+      <div class="alloc-channel nav-channel" id="nav-channel">
+        <div class="channel-head">
+          <span class="channel-title">NAV SYSTEM <small>(THRUST)</small></span>
+          <span id="hud-nav-pct" class="channel-pct">60%</span>
+        </div>
+        <div class="channel-meta">
+          <span id="hud-nav-status" class="channel-status">CRUISE SPEED</span>
+          <span id="hud-nav-drain" class="channel-drain">IDLE 0.0%/s</span>
+        </div>
+      </div>
+
+      <div class="alloc-center">
+        <div class="alloc-presets">
+          <button class="preset-btn" data-nav="80" type="button" title="High Speed (Key 1)">1 · 80/20 NAV</button>
+          <button class="preset-btn" data-nav="50" type="button" title="Harmonic Balance (Key 2)">2 · 50/50 BAL</button>
+          <button class="preset-btn" data-nav="20" type="button" title="Heavy Shield (Key 3)">3 · 20/80 DEF</button>
+        </div>
+
+        <div class="slider-row">
+          <button id="btn-nav-less" class="step-btn" type="button" title="Shift power to Defense (Q / [)">- DEF</button>
+          <div class="slider-track-wrap">
+            <input
+              id="alloc-slider"
+              class="alloc-slider"
+              type="range"
+              min="0"
+              max="100"
+              step="5"
+              value="60"
+              aria-label="Battery Allocation between Navigation and Defense"
+            />
+            <div class="split-bar">
+              <div id="split-bar-nav" class="split-nav" style="width: 60%"></div>
+              <div id="split-bar-def" class="split-def" style="width: 40%"></div>
+            </div>
+          </div>
+          <button id="btn-nav-more" class="step-btn" type="button" title="Shift power to Navigation (E / ])">NAV +</button>
+        </div>
+
+        <div class="alloc-foot">
+          <span class="key-hint">KEYS: <b>WASD / Arrows</b> Move · <b>Q / E</b> Shift Power · <b>1 / 2 / 3</b> Presets · <b>SPACE</b> Toggle Shield</span>
+        </div>
+      </div>
+
+      <div class="alloc-channel def-channel" id="def-channel">
+        <div class="channel-head">
+          <span id="hud-def-pct" class="channel-pct">40%</span>
+          <span class="channel-title">DEF SYSTEM <small>(SHIELD)</small></span>
+        </div>
+        <div class="channel-meta">
+          <span id="hud-def-status" class="channel-status">STD SHIELD</span>
+          <button id="btn-shield-toggle" class="shield-toggle-btn" type="button" aria-pressed="false">
+            SHIELD: OFF [SPACE]
+          </button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Modal Overlays -->
+  <div id="overlay-backdrop" class="overlay-backdrop">
+    <!-- Title / Mission Briefing -->
+    <section id="screen-title" class="modal-card" aria-labelledby="title-heading">
+      <div class="modal-badge">AUTONOMOUS SCOUT DRONE · UNIT G0670</div>
+      <h1 id="title-heading" class="game-title">G0670: BATTERY SURVIVAL</h1>
+      <p class="modal-subtitle">
+        Navigate hazardous deep-space sectors with a single finite battery.
+        Dynamically split your power between <strong>Navigation</strong> and <strong>Defense</strong> to reach the Extraction Gate alive.
+      </p>
+
+      <div class="briefing-grid">
+        <div class="brief-item">
+          <h3>NAV ALLOCATION</h3>
+          <p>Powers thrusters. Higher NAV boosts speed; moving drains battery. Too little NAV stalls movement.</p>
+        </div>
+        <div class="brief-item">
+          <h3>DEF ALLOCATION</h3>
+          <p>Powers energy shields (<code>SPACE</code>). Needs &ge;20% DEF to activate; higher DEF absorbs more damage.</p>
+        </div>
+        <div class="brief-item">
+          <h3>HARMONIC BALANCE</h3>
+          <p>Keep split near <strong>50/50</strong> (40–60%) to trigger passive trickle recharge and boost Recharge Beacons.</p>
+        </div>
+      </div>
+
+      <div class="controls-summary">
+        <span><strong>Move:</strong> WASD / Arrows / Touch Joystick</span>
+        <span><strong>Allocate:</strong> Q &amp; E / 1-2-3 / Slider</span>
+        <span><strong>Shield:</strong> Space / Right-Click / Button</span>
+        <span><strong>Pause:</strong> P or Esc</span>
+      </div>
+
+      <div class="modal-actions">
+        <button id="btn-start-l1" class="primary-btn" type="button">START LEVEL 1 (TUTORIAL)</button>
+        <button id="btn-start-l2" class="secondary-btn" type="button">SECTOR 02 (COMPETING HAZARDS)</button>
+      </div>
+    </section>
+
+    <!-- Pause Overlay -->
+    <section id="screen-pause" class="modal-card hidden" aria-labelledby="pause-heading">
+      <div class="modal-badge">SYSTEM SUSPENDED</div>
+      <h2 id="pause-heading">MISSION PAUSED</h2>
+      <p class="modal-subtitle">Power core stabilized. Resume when ready.</p>
+      <div class="modal-actions">
+        <button id="btn-resume" class="primary-btn" type="button">RESUME MISSION</button>
+        <button id="btn-pause-restart" class="secondary-btn" type="button">RESTART LEVEL</button>
+        <button id="btn-pause-menu" class="ghost-btn" type="button">MAIN BRIEFING</button>
+      </div>
+    </section>
+
+    <!-- Level Complete Overlay -->
+    <section id="screen-level-complete" class="modal-card hidden" aria-labelledby="l1-heading">
+      <div class="modal-badge success">EXTRACTION CONFIRMED</div>
+      <h2 id="l1-heading">SECTOR 01 CLEARED</h2>
+      <p class="modal-subtitle">Calibration complete. Ready for competing hazard patterns in Sector 02.</p>
+      <div id="l1-stats" class="stats-grid"></div>
+      <div class="modal-actions">
+        <button id="btn-next-level" class="primary-btn" type="button">PROCEED TO LEVEL 2</button>
+        <button id="btn-l1-replay" class="secondary-btn" type="button">REPLAY LEVEL 1</button>
+      </div>
+    </section>
+
+    <!-- Game Won Overlay -->
+    <section id="screen-win" class="modal-card hidden" aria-labelledby="win-heading">
+      <div class="modal-badge success">ALL SECTORS SURVIVED</div>
+      <h2 id="win-heading">EXTRACTION COMPLETE</h2>
+      <p class="modal-subtitle">Unit G0670 navigated every hazard with optimal energy discipline.</p>
+      <div id="win-stats" class="stats-grid"></div>
+      <div class="modal-actions">
+        <button id="btn-win-replay" class="primary-btn" type="button">PLAY AGAIN</button>
+        <button id="btn-win-menu" class="secondary-btn" type="button">MAIN BRIEFING</button>
+      </div>
+    </section>
+
+    <!-- Game Over Overlay -->
+    <section id="screen-lose" class="modal-card hidden" aria-labelledby="lose-heading">
+      <div class="modal-badge danger">CRITICAL FAILURE</div>
+      <h2 id="lose-heading">MISSION FAILED</h2>
+      <p id="lose-reason" class="modal-subtitle">Drone hull integrity reached 0%.</p>
+      <div id="lose-stats" class="stats-grid"></div>
+      <div class="modal-actions">
+        <button id="btn-retry-level" class="primary-btn" type="button">RETRY LEVEL</button>
+        <button id="btn-lose-menu" class="secondary-btn" type="button">MAIN BRIEFING</button>
+      </div>
+    </section>
+
+    <!-- Help / Controls Overlay -->
+    <section id="screen-help" class="modal-card hidden" aria-labelledby="help-heading">
+      <div class="modal-badge">OPERATOR MANUAL</div>
+      <h2 id="help-heading">CONTROLS &amp; SURVIVAL GUIDE</h2>
+      <div class="briefing-grid">
+        <div class="brief-item">
+          <h3>DESKTOP CONTROLS</h3>
+          <p><code>WASD</code> / <code>Arrows</code>: Thrust<br><code>Q</code>/<code>E</code> or <code>[</code>/<code>]</code>: Adjust Split<br><code>1</code> / <code>2</code> / <code>3</code>: 80/20, 50/50, 20/80<br><code>Space</code> / Right-Click: Toggle Shield<br><code>P</code> / <code>Esc</code>: Pause · <code>R</code>: Restart</p>
+        </div>
+        <div class="brief-item">
+          <h3>MOBILE / TOUCH</h3>
+          <p>Drag the left virtual joystick to steer. Tap the right Shield button to toggle shields. Use the bottom slider or preset buttons to allocate battery.</p>
+        </div>
+        <div class="brief-item">
+          <h3>SURVIVAL TIPS</h3>
+          <p>Don't leave Shield ON in safe areas! Use 50/50 Harmonic Balance when resting or charging at blue Recharge Beacons.</p>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-close-help" class="primary-btn" type="button">GOT IT</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Modular Vanilla JS (works seamlessly over both http:// and file://) -->
+  <script defer src="js/config.js"></script>
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/battery.js"></script>
+  <script defer src="js/player.js"></script>
+  <script defer src="js/hazards.js"></script>
+  <script defer src="js/pickups.js"></script>
+  <script defer src="js/levels.js"></script>
+  <script defer src="js/renderer.js"></script>
+  <script defer src="js/input.js"></script>
+  <script defer src="js/hud.js"></script>
+  <script defer src="js/engine.js"></script>
+  <script defer src="js/main.js"></script>
+</body>
+</html>
