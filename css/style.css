@@ -728,6 +728,18 @@ body.touch-enabled .mobile-controls {
   gap: 16px;
   max-height: 92dvh;
   overflow-y: auto;
+  animation: modalEnter 0.22s ease-out;
+}
+
+@keyframes modalEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .modal-badge {
@@ -960,5 +972,35 @@ body.touch-enabled .mobile-controls {
   .touch-shield-btn {
     width: 78px;
     height: 78px;
+  }
+}
+
+@media (max-height: 520px) {
+  .app-shell {
+    padding: 4px 8px;
+    gap: 4px;
+  }
+
+  .hud-top {
+    padding: 4px 8px;
+    gap: 6px;
+  }
+
+  .vital-card {
+    padding: 3px 8px;
+  }
+
+  .allocation-console {
+    padding: 4px 8px;
+    gap: 6px;
+  }
+
+  .alloc-channel {
+    padding: 4px 8px;
+    gap: 2px;
+  }
+
+  .key-hint {
+    display: none;
   }
 }

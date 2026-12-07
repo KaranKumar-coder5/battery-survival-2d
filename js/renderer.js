@@ -203,7 +203,12 @@
         ctx.fillStyle = '#bae6fd';
         ctx.font = 'bold 10px Consolas, monospace';
         ctx.textAlign = 'center';
-        ctx.fillText(b.active ? 'CHARGING' : 'RECHARGE', b.x, b.y + 4);
+        ctx.fillText(b.active ? 'CHARGING' : 'RECHARGE', b.x, b.y + 1);
+        if (b.safeShelter) {
+          ctx.fillStyle = 'rgba(186, 230, 253, 0.72)';
+          ctx.font = '9px Consolas, monospace';
+          ctx.fillText('SAFE ZONE', b.x, b.y + 12);
+        }
       }
       ctx.textAlign = 'left';
     }
