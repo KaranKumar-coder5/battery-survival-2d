@@ -984,15 +984,39 @@ body.touch-enabled .mobile-controls {
   .hud-top {
     padding: 4px 8px;
     gap: 6px;
+    flex-wrap: nowrap;
+  }
+
+  .sector-meta {
+    display: none;
   }
 
   .vital-card {
     padding: 3px 8px;
   }
 
+  .status-chip {
+    display: none;
+  }
+
   .allocation-console {
+    grid-template-columns: 175px 1fr 175px;
     padding: 4px 8px;
     gap: 6px;
+  }
+
+  .alloc-center {
+    grid-column: auto;
+    order: 0;
+  }
+
+  .alloc-presets {
+    gap: 4px;
+  }
+
+  .preset-btn {
+    padding: 2px 6px;
+    font-size: 0.66rem;
   }
 
   .alloc-channel {
